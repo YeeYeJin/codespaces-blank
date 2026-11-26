@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Powerball Number Generator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --panel: rgba(18, 31, 50, 0.92);
+      --muted: #a9b7c9;
+      --white: #f7f9fc;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(59, 130, 246, 0.18), transparent 32rem),
+        var(--bg);
+      color: var(--white);
+    }
+
+    main {
+      width: min(760px, 100%);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(28px, 5vw, 44px);
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .card {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      background: var(--panel);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      padding: clamp(18px, 4vw, 32px);
+    }
+
+    .numbers {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      min-height: 78px;
+      margin-bottom: 22px;
+    }
+
+    .ball {
+      width: 62px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #f8fafc;
+      color: #111827;
+      font-size: 21px;
+      font-weight: 800;
+      box-shadow: inset -8px -10px 14px rgba(148, 163, 184, 0.35), 0 8px 18px rgba(0, 0, 0, 0.22);
+    }
+
+    .ball.powerball {
+      background: var(--red);
+      color: white;
+      box-shadow: inset -8px -10px 14px rgba(127, 29, 29, 0.28), 0 8px 18px rgba(239, 68, 68, 0.18);
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 13px 18px;
+      background: #2563eb;
+      color: white;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #334155;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(96, 165, 250, 0.55);
+      outline-offset: 3px;
+    }
+
+    .expected {
+      margin-top: 24px;
+    }
+
+    .expected-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .expected h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .jackpot-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .jackpot-control input {
+      width: 130px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #0c1928;
+      color: white;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .ev-row {
+      color: #93c5fd;
+      font-weight: 750;
+    }
+
+    .net {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 10px 0 0;
+    }
+
+    @media (max-width: 540px) {
+      .ball { width: 52px; font-size: 18px; }
+      .controls { flex-direction: column; }
+      button { width: 100%; }
+      .expected-header { align-items: start; flex-direction: column; }
+      .jackpot-control { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Powerball</h1>
+    <p class="subtitle">Generate five white balls and one red Powerball.</p>
+
+    <section class="card" aria-label="Powerball generator">
+      <div class="numbers" id="numbers" aria-live="polite"></div>
+      <div class="controls">
+        <button id="generate" type="button">Generate numbers</button>
+        <button id="generate5" class="secondary" type="button">Generate 5 lines</button>
+      </div>
+    </section>
+
+    <section class="card expected" aria-labelledby="expected-title">
+      <div class="expected-header">
+        <h2 id="expected-title">Prize expected value</h2>
+        <label class="jackpot-control">
+          Jackpot ($)
+          <input id="jackpot" type="number" min="0" step="1000000" value="100000000">
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Match</th>
+              <th>Odds</th>
+              <th>Prize</th>
+              <th>EV</th>
+            </tr>
+          </thead>
+          <tbody id="prize-table"></tbody>
+        </table>
+      </div>
+      <p class="net" id="net-ev"></p>
+    </section>
+  </main>
+
+  <script>
+    const totalCombinations = 292201338;
+
+    function secureRandomInt(max) {
+      const limit = Math.floor(0x100000000 / max) * max;
+      const buffer = new Uint32Array(1);
+      do {
+        crypto.getRandomValues(buffer);
+      } while (buffer[0] >= limit);
+      return buffer[0] % max;
+    }
+
+    function randomSample(count, max) {
+      const chosen = new Set();
+      while (chosen.size < count) {
+        chosen.add(secureRandomInt(max) + 1);
+      }
+      return [...chosen].sort((a, b) => a - b);
+    }
+
+    function generateLine() {
+      return {
+        white: randomSample(5, 69),
+        powerball: secureRandomInt(26) + 1
+      };
+    }
+
+    function renderLine(line) {
+      const container = document.getElementById("numbers");
+      container.replaceChildren();
+
+      line.white.forEach(number => {
+        const ball = document.createElement("span");
+        ball.className = "ball";
+        ball.textContent = number;
+        container.appendChild(ball);
+      });
+
+      const powerball = document.createElement("span");
+      powerball.className = "ball powerball";
+      powerball.textContent = line.powerball;
+      powerball.setAttribute("aria-label", `Powerball ${line.powerball}`);
+      container.appendChild(powerball);
+    }
+
+    function generateLines(count) {
+      const container = document.getElementById("numbers");
+      container.replaceChildren();
+
+      for (let i = 0; i < count; i++) {
+        const line = generateLine();
+        const lineGroup = document.createElement("div");
+        lineGroup.style.display = "flex";
+        lineGroup.style.gap = "6px";
+        lineGroup.style.margin = "4px";
+
+        line.white.forEach(number => {
+          const ball = document.createElement("span");
+          ball.className = "ball";
+          ball.style.width = "48px";
+          ball.style.fontSize = "17px";
+          ball.textContent = number;
+          lineGroup.appendChild(ball);
+        });
+
+        const powerball = document.createElement("span");
+        powerball.className = "ball powerball";
+        powerball.style.width = "48px";
+        powerball.style.fontSize = "17px";
+        powerball.textContent = line.powerball;
+        lineGroup.appendChild(powerball);
+        container.appendChild(lineGroup);
+      }
+    }
+
+    function combination(n, k) {
+      if (k > n) return 0;
+      let result = 1;
+      for (let i = 1; i <= k; i++) {
+        result = result * (n - k + i) / i;
+      }
+      return result;
+    }
+
+    function prizeProbability(whiteMatches, powerballMatch) {
+      const ways = combination(5, whiteMatches) * combination(64, 5 - whiteMatches);
+      const powerballWays = powerballMatch ? 1 : 25;
+      return ways * powerballWays / totalCombinations;
+    }
+
+    function formatProbability(probability) {
+      return "1 in " + Math.round(1 / probability).toLocaleString();
+    }
+
+    function formatCurrency(value) {
+      if (value >= 1000000) return "$" + (value / 1000000).toFixed(2).replace(/\.00$/, "") + "M";
+      if (value >= 1000) return "$" + (value / 1000).toFixed(2).replace(/\.00$/, "") + "K";
+      return "$" + value.toFixed(2).replace(/\.00$/, "");
+    }
+
+    function updateExpectedValues() {
+      const jackpot = Math.max(0, Number(document.getElementById("jackpot").value) || 0);
+      const tiers = [
+        { label: "5 + Powerball", whites: 5, powerball: true, prize: jackpot },
+        { label: "5", whites: 5, powerball: false, prize: 1000000 },
+        { label: "4 + Powerball", whites: 4, powerball: true, prize: 50000 },
+        { label: "4", whites: 4, powerball: false, prize: 100 },
+        { label: "3 + Powerball", whites: 3, powerball: true, prize: 100 },
+        { label: "3", whites: 3, powerball: false, prize: 7 },
+        { label: "2 + Powerball", whites: 2, powerball: true, prize: 7 },
+        { label: "1 + Powerball", whites: 1, powerball: true, prize: 4 },
+        { label: "Powerball", whites: 0, powerball: true, prize: 4 }
+      ];
+
+      let totalEV = 0;
+      const table = document.getElementById("prize-table");
+      table.replaceChildren();
+
+      tiers.forEach(tier => {
+        const probability = prizeProbability(tier.whites, tier.powerball);
+        const ev = probability * tier.prize;
+        totalEV += ev;
+
+        const row = document.createElement("tr");
+        row.innerHTML =
+          `<td>${tier.label}</td>` +
+          `<td>${formatProbability(probability)}</td>` +
+          `<td>${formatCurrency(tier.prize)}</td>` +
+          `<td>${formatCurrency(ev)}</td>`;
+        table.appendChild(row);
+      });
+
+      const totalRow = document.createElement("tr");
+      totalRow.className = "ev-row";
+      totalRow.innerHTML =
+        `<td>Total prize EV</td><td></td><td></td><td>${formatCurrency(totalEV)}</td>`;
+      table.appendChild(totalRow);
+      document.getElementById("net-ev").textContent =
+        `Net expected value at $2 per ticket: ${formatCurrency(totalEV - 2)} (before taxes and annuity discounts).`;
+    }
+
+    document.getElementById("generate").addEventListener("click", () => {
+      renderLine(generateLine());
+    });
+
+    document.getElementById("generate5").addEventListener("click", () => {
+      generateLines(5);
+    });
+
+    document.getElementById("jackpot").addEventListener("input", updateExpectedValues);
+
+    renderLine(generateLine());
+    updateExpectedValues();
+  </script>
+</body>
+</html>
